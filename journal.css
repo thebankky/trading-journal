@@ -56,3 +56,6 @@
 #capital-editor>summary::after,#withdrawals>summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #capital-editor[open]>summary::after,#withdrawals[open]>summary::after{transform:rotate(225deg)}
 #capital-editor>summary:hover,#withdrawals>summary:hover{background:#476345}
+.lifetime-section h2{font-size:1.1rem}.lifetime-section .growth-stats{gap:16px 40px}
+#loss-editor{margin:12px 0 0}#loss-editor summary{display:list-item;width:fit-content;padding:7px 14px;border:1px solid #9ab582;border-radius:7px;color:#e5f6ce;background:#334d36;font-weight:600}
+#loss-form{margin:12px 0 7px}#loss-form>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}#loss-form input{max-width:100%}

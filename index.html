@@ -43,6 +43,20 @@
       <div class="scroll"><table><thead><tr><th>วันที่ถอน</th><th>ถอนทั้งหมด (USD)</th><th>คืนทุน (USD)</th><th>กำไรที่ถอนเก็บ (USD)</th><th>จัดการ</th></tr></thead><tbody id="withdrawal-list"></tbody></table></div>
     </details><p id="withdrawal-status" role="status"></p>
   </div>
+  <div class="cash-section lifetime-section">
+    <h2>ผลสุทธิตลอดการเทรด</h2>
+    <dl class="growth-stats">
+      <div><dt>ยอดขาดทุนก่อนเริ่มบันทึก</dt><dd id="prior-loss">—</dd></div>
+      <div><dt>ผลสุทธิรวมอดีตและปัจจุบัน</dt><dd id="lifetime-net">—</dd></div>
+      <div><dt>ยังต้องชดเชยอีก</dt><dd id="loss-remaining">—</dd></div>
+    </dl>
+    <details id="loss-editor"><summary>บันทึก / แก้ไขยอดขาดทุนเดิม</summary>
+      <form id="loss-form"><label for="loss-input">ยอดขาดทุนสุทธิก่อนออเดอร์แรกที่นำเข้า (USD)</label>
+        <div><input type="number" step="0.01" id="loss-input" required placeholder="เช่น 500.00"><button id="loss-save">บันทึกยอด</button></div>
+      </form>
+      <p class="muted">กรอกเฉพาะยอดเดิมที่ยังไม่ได้รวมใน CSV ระบบจะนำกำไรขาดทุนสุทธิจากไม้ที่ปิดแล้วทั้งหมดมารวมให้</p>
+    </details><p id="loss-status" role="status"></p>
+  </div>
 </section>
 <div class="filters"><label>สินทรัพย์ <select id="instrument"><option value="">ทุกสินทรัพย์</option></select></label><span>แบ่งวันตามเวลาปิด · เวลาไทย</span></div>
 <section class="metrics">

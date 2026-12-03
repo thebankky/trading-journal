@@ -107,6 +107,20 @@ function showWithdrawalLedger(ledger){
   }
 }
 function initPortfolio(){
+  $("loss-editor").ontoggle=()=>{
+    if($("loss-editor").open)$("loss-input").value=state.priorLossCents==null?"":(state.priorLossCents/100).toFixed(2);
+  };
+  $("loss-form").onsubmit=async event=>{
+    event.preventDefault();
+    const cents=Math.round(Math.abs($("loss-input").valueAsNumber)*100);
+    if(!Number.isSafeInteger(cents))return;
+    $("loss-save").disabled=true;
+    try{
+      await updateJournal(data=>({...data,priorLossCents:cents}));
+      render();$("loss-editor").open=false;$("loss-status").textContent="บันทึกยอดขาดทุนเดิมแล้ว";
+    }catch{$("loss-status").textContent="บันทึกไม่สำเร็จ กรุณาตรวจพื้นที่จัดเก็บของเบราว์เซอร์"}
+    finally{$("loss-save").disabled=false}
+  };
   initWithdrawals();
   try{startCapital=readCapital()}catch{$("capital-status").textContent="เบราว์เซอร์ไม่อนุญาตให้บันทึกทุนเริ่มต้น"}
   $("capital").value=startCapital??"";
@@ -150,6 +164,11 @@ function renderPortfolio(data){
   $("cash-line-key").hidden=!ledger.length;
   showWithdrawalLedger(ledger);
   colored($("balance-net"),net,num(net)+" USD");
+  const hasPriorLoss=data.priorLossCents!=null;
+  const lifetime=net-(data.priorLossCents??0)/100;
+  $("prior-loss").textContent=hasPriorLoss?dollars.format(data.priorLossCents/100)+" USD":"ยังไม่ได้ระบุ";
+  colored($("lifetime-net"),hasPriorLoss?lifetime:0,hasPriorLoss?num(lifetime)+" USD":"—");
+  $("loss-remaining").textContent=hasPriorLoss?dollars.format(Math.max(0,-lifetime))+" USD":"—";
   const percent=startCapital>0?net/startCapital*100:null;
   colored($("balance-return"),percent??0,percent===null?"—":num(percent)+"%");
   $("balance-return").title=startCapital===0?"คำนวณเปอร์เซ็นต์เมื่อทุนเริ่มต้นมากกว่า 0":"ผลตอบแทนเทียบทุนเริ่มต้น";
