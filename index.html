@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บันทึกผลเทรด | Trading Journal</title>
+<link rel="stylesheet" href="journal.css">
+
+<header><b lang="en">▥ &nbsp; Trading Journal</b><span>ประวัติการเทรดส่วนตัว</span></header>
+<main>
+<section class="hero"><div><h1>บันทึกผลเทรด<span>.</span></h1><p id="scope">นำเข้า Closed orders ของบัญชีเดียวเพื่อเริ่มวิเคราะห์</p></div>
+<label class="upload">＋ นำเข้า CSV<input id="file" type="file" accept=".csv,text/csv"></label></section>
+<p id="status" role="status"></p>
+<section id="importer" class="panel" hidden><h2>ตรวจข้อมูลก่อนนำเข้า</h2><p id="filename"></p>
+<div class="fields"><label>หน่วยเงินในไฟล์<select id="currency"><option value="">เลือกหน่วยเงิน</option><option>USD</option><option>USC</option></select></label>
+<label>เวลาของ CSV เมื่อไม่ระบุเขตเวลา<select id="zone"><option value="0">UTC</option><option value="7">เวลาไทย (UTC+7)</option></select></label>
+<label>ยอดกำไรในคอลัมน์ที่เลือก<select id="basis"><option value="gross">กำไรก่อนรวมต้นทุน</option><option value="net">กำไรสุทธิรวมต้นทุนแล้ว</option></select></label></div>
+<details id="mapping"><summary>จับคู่คอลัมน์ในไฟล์</summary><div id="columns" class="fields"></div></details>
+<div id="sizes" class="fields"></div><p class="muted">ระบุขนาด 1 จุดตามที่ใช้วิเคราะห์ เช่น ราคาทองขยับ 1.00 เท่ากับ 100 จุดเมื่อกำหนด 1 จุด = 0.01</p>
+<p id="problem" role="alert"></p><button id="save">บันทึกรายการ</button> <button id="cancel" class="secondary">ยกเลิก</button></section>
+<section id="portfolio" aria-labelledby="portfolio-title">
+  <div class="balance-summary">
+    <h2 id="portfolio-title">คงเหลือในพอร์ตหลังถอน</h2>
+    <div class="balance-number"><span id="balance-now">—</span> <small>USD</small></div>
+    <dl><div><dt>ทุนเริ่มต้น</dt><dd id="balance-base">—</dd></div><div><dt>มูลค่ารวมพอร์ตและเงินสดที่ถอน</dt><dd id="balance-total">—</dd></div></dl>
+<details id="capital-editor"><summary>ตั้งค่าเงินทุนเริ่มต้น</summary>
+      <form id="capital-form"><label for="capital">ยอดก่อนรายการแรกที่นำเข้า (USD)</label><div><input id="capital" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00"><button>บันทึก</button></div></form>
+    </details><p id="capital-status" role="status"></p>
+  </div>
+  <div class="balance-chart"><div class="balance-heading"><h2>การเติบโตของพอร์ต</h2><label for="balance-year">ปีที่แสดง <select id="balance-year"><option value="">ทุกปี</option></select></label></div>
+    <dl class="growth-stats">
+      <div><dt>กำไรขาดทุนสะสมทุกปี</dt><dd id="balance-net">—</dd></div>
+      <div><dt>ผลตอบแทนเทียบทุนเริ่มต้น</dt><dd id="balance-return">—</dd></div>
+    </dl>
+    <div class="cash-legend"><span>มูลค่ารวม</span><span id="cash-line-key" hidden>คงเหลือในพอร์ต</span></div>
+    <div id="balance-plot"><svg id="balance-svg" role="img" aria-label="กราฟมูลค่าพอร์ตสะสม หน่วย USD"></svg><p id="balance-empty">ระบุทุนเริ่มต้นเพื่อดูเส้นทางของพอร์ต</p></div>
+    <div class="balance-inspect" id="balance-inspect" hidden><label>ดูยอด ณ <select id="balance-date"></select></label><output id="balance-point"></output></div>
+  </div>
+  <div class="cash-section">
+    <div class="cash-totals"><div><h2>เงินสดที่ถอนสะสม</h2><b id="cash-total">0.00 USD</b></div><div><h3>คืนทุนแล้ว / ทุนเริ่มต้น</h3><b id="cash-principal">—</b><small id="cash-recovery"></small></div><div><h3>กำไรที่ถอนเก็บแล้ว</h3><b id="cash-profit">—</b></div></div>
+    <details id="withdrawals"><summary>บันทึกยอดถอน / ดูประวัติ</summary>
+      <form id="withdrawal-form"><label>วันที่ถอน (เวลาไทย)<input type="date" id="withdrawal-date" required></label><label>จำนวนที่ถอน (USD)<input type="number" id="withdrawal-amount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></label><button id="withdrawal-save">บันทึกยอดถอน</button><button type="button" class="secondary" id="withdrawal-cancel" hidden>ยกเลิกการแก้ไข</button></form>
+      <p class="muted">ยอดถอนสะสมคืนทุนเริ่มต้นก่อน เมื่อคืนทุนครบแล้ว ส่วนที่ถอนเกินทุนจะนับเป็นกำไรที่ถอนเก็บ</p>
+      <div class="scroll"><table><thead><tr><th>วันที่ถอน</th><th>ถอนทั้งหมด (USD)</th><th>คืนทุน (USD)</th><th>กำไรที่ถอนเก็บ (USD)</th><th>จัดการ</th></tr></thead><tbody id="withdrawal-list"></tbody></table></div>
+    </details><p id="withdrawal-status" role="status"></p>
+  </div>
+</section>
+<div class="filters"><label>สินทรัพย์ <select id="instrument"><option value="">ทุกสินทรัพย์</option></select></label><span>แบ่งวันตามเวลาปิด · เวลาไทย</span></div>
+<section class="metrics">
+<article><h2>กำไรสุทธิเฉลี่ย / วัน</h2><strong id="usd">—</strong><small>USD หลังรวมต้นทุนที่นำเข้า</small></article>
+<article><h2>จุดสุทธิเฉลี่ย / วัน</h2><strong id="pts">—</strong><small id="ptsHint">จุดบวกรวมกับจุดลบ</small></article>
+<article><h2>จุดบวกเฉลี่ย / วัน</h2><strong id="wins">—</strong><small>รวมเฉพาะระยะราคาที่ได้กำไร</small></article>
+<article><h2>จุดลบเฉลี่ย / วัน</h2><strong id="losses">—</strong><small>รวมเฉพาะระยะราคาที่ขาดทุน</small></article>
+<article><h2>กำไรจากไม้ชนะเฉลี่ย / วัน</h2><strong id="wonUSD">—</strong><small>USD จากรายการที่มีกำไรสุทธิ</small></article></section>
+<section class="panel"><h2>ผลรายวัน</h2><p class="muted" id="days">ค่าเฉลี่ยใช้เฉพาะวันที่มีรายการปิด</p><div class="scroll"><table><thead><tr><th>วันที่ปิด</th><th>รายการปิด</th><th>จุดบวก</th><th>จุดลบ</th><th>จุดสุทธิ</th><th>กำไรสุทธิ (USD)</th></tr></thead><tbody id="daily"></tbody></table></div>
+<nav class="day-pages" aria-label="หน้าผลรายวัน"><button class="secondary" id="daily-prev">ก่อนหน้า</button><span id="daily-page" aria-live="polite"></span><button class="secondary" id="daily-next">ถัดไป</button></nav></section>
+<section class="panel" id="executions"><div class="day-toolbar"><h2>จุดเข้าและจุดออกรายวัน</h2><label>วันที่ปิดไม้ <select id="trade-day"></select></label></div><p class="muted">แต่ละแถวคือหนึ่งรายการปิด หากแบ่งปิดหลายแถว ระบบคิดระยะจุดแยกตามแถวโดยไม่ถ่วงน้ำหนักล็อต</p><div id="detail">เมื่อมีรายการเทรด เลือกรายการเพื่อดูราคาเข้า–ออก</div>
+<div class="scroll"><table><thead><tr><th>เลขรายการ</th><th>สินทรัพย์</th><th>ฝั่ง</th><th>เวลาเข้า / ราคาเข้า</th><th>เวลาออก / ราคาออก</th><th>จุดสุทธิ</th><th>สุทธิ (USD)</th></tr></thead><tbody id="trades"></tbody></table></div>
+<button id="more" class="secondary" hidden>แสดงเพิ่ม</button></section>
+<footer>เก็บรายละเอียดไม้ 7 วัน และผลรายวันย้อนหลัง 1 เดือน · ประวัติมูลค่าพอร์ตเก็บต่อเนื่องในเบราว์เซอร์นี้ ควรเก็บ CSV ต้นฉบับไว้สำหรับกู้คืนข้อมูล</footer>
+</main><script src="ledger.js"></script><script src="history.js"></script><script src="portfolio.js"></script><script src="journal.js"></script></html>
