@@ -40,7 +40,7 @@ function render() {
   $("instrument").replaceChildren(new Option("ทุกสินทรัพย์",""),...symbols.map(s=>new Option(s,s)));
   $("instrument").value=filter;
   const trades=state.trades.filter(t=>!filter||t.symbol===filter).sort((a,b)=>b.end-a.end);
-  const days=historyDays(state,trades,filter), mix=!filter&&symbols.length>1;
+  const days=historyDays(state,trades,filter);
   const today=thaiDay(Date.now());
   renderedToday=today;
   const dates=[today,...days.map(d=>d.key).filter(day=>day!==today)];
@@ -51,36 +51,15 @@ function render() {
   $("trade-day").replaceChildren(...detailDates.map(key=>new Option(dayLabel(key),key)));
   $("trade-day").value=day;
   const metrics=[["usd","usd"],["pts","pts"],["wins","win"],["losses","loss"],["wonUSD","wonUSD"]];
-  const pointMetrics=[["pts","pts"],["wins","win"],["losses","loss"]];
   for(const [id,key] of metrics){
-    if(mix&&pointMetrics.some(([pointId])=>pointId===id)){
-      colored($(id),0,"");
-      continue;
-    }
     const val=days.reduce((n,d)=>n+d[key],0)/(days.length||1);
     colored($(id),val,days.length?num(val):"—");
   }
-  $("ptsHint").textContent=mix?"เฉลี่ยตามวันที่ปิดไม้ของแต่ละสินทรัพย์":"จุดบวกรวมกับจุดลบ";
+  $("ptsHint").textContent=filter?"จุดบวกรวมกับจุดลบ":"รวมจุดจากทุกสินทรัพย์";
   $("scope").textContent=days.length?days.reduce((count,d)=>count+d.count,0)+" รายการปิดในรอบเดือน · "+days.at(-1).key+" ถึง "+days[0].key:"นำเข้า Closed orders ของบัญชีเดียวเพื่อดูผลการเทรด";
-  $("days").textContent="ย้อนหลัง 1 เดือน · เฉลี่ยจาก "+days.length+" วันที่มีรายการปิด"+(mix?" · จำนวนจุดแยกตามสินทรัพย์":"");
+  $("days").textContent="ย้อนหลัง 1 เดือน · เฉลี่ยจาก "+days.length+" วันที่มีรายการปิด";
   const daily=$("daily");daily.replaceChildren();
   const byDay=new Map(days.map(d=>[d.key,d]));
-  const pointsByDate=new Map();
-  if(mix){
-    for(const symbol of symbols){
-      const series=historyDays(state,trades.filter(t=>t.symbol===symbol),symbol);
-      for(const [id,key] of pointMetrics){
-        const average=series.reduce((sum,d)=>sum+d[key],0)/series.length;
-        const line=tag("span");line.className="symbol-average";
-        line.append(tag("small",symbol),colored(tag("span"),average,num(average)));
-        $(id).append(line);
-      }
-      for(const row of series){
-        if(!pointsByDate.has(row.key))pointsByDate.set(row.key,[]);
-        pointsByDate.get(row.key).push({symbol,row});
-      }
-    }
-  }
   const pageCount=Math.ceil(dates.length/daysPerPage);
   dailyPage=Math.max(0,Math.min(dailyPage,pageCount-1));
   $("daily-prev").disabled=dailyPage===0;
@@ -93,13 +72,7 @@ function render() {
     if(key===day)tr.className="selected";
     if(detailDates.includes(key))cell(tr).append(button);else cell(tr,dayLabel(key));
     cell(tr,d.count);
-    const breakdown=pointsByDate.get(key);
-    for(const field of ["win","loss","pts"]){
-      const td=cell(tr);
-      if(breakdown){
-        for(const {symbol,row} of breakdown)td.append(colored(tag("div"),row[field],symbol+" "+num(row[field])));
-      }else colored(td,d[field],num(d[field]));
-    }
+    for(const value of [d.win,d.loss,d.pts])colored(cell(tr),value,num(value));
     colored(cell(tr),d.usd,num(d.usd));
   }
   const dayTrades=trades.filter(t=>thaiDay(t.end)===day);
