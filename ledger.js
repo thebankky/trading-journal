@@ -83,7 +83,7 @@ function readTrades(csv,map,config) {
       const start=timestamp(get("start"),config.zone),end=timestamp(get("end"),config.zone);
       if(end<start)throw Error("เวลาออกอยู่ก่อนเวลาเข้า");
       const entry=amount(get("entry"),"ราคาเข้า"),exit=amount(get("exit"),"ราคาออก");
-      const gross=amount(get("pnl"),"กำไรขาดทุน");
+      const gross=amount(get("pnl").trim() || "0","กำไรขาดทุน");
       const costs=config.net?0:["commission","swap","fee"].reduce((n,k)=>n+(get(k)?amount(get(k),fields[k][0]):0),0);
       const volume=get("volume")?amount(get("volume"),"ปริมาณ"):null;
       return {id,symbol,side,start,end,entry,exit,volume,usd:(gross+costs)/denom};
