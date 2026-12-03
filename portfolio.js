@@ -167,6 +167,14 @@ function renderPortfolio(data){
   const hasPriorLoss=data.priorLossCents!=null;
   const lifetime=net-(data.priorLossCents??0)/100;
   $("prior-loss").textContent=hasPriorLoss?dollars.format(data.priorLossCents/100)+" USD":"ยังไม่ได้ระบุ";
+  const currentBalance=series.at(-1).balance;
+  let shareText="";
+  if(hasPriorLoss){
+    shareText=currentBalance>0
+      ?dollars.format((data.priorLossCents/100)/currentBalance*100)+"% ของยอดพอร์ตหลังถอน"
+      :"คำนวณสัดส่วนได้เมื่อยอดพอร์ตหลังถอนมากกว่า 0";
+  }
+  $("prior-loss-share").textContent=shareText;
   colored($("lifetime-net"),hasPriorLoss?lifetime:0,hasPriorLoss?num(lifetime)+" USD":"—");
   $("loss-remaining").textContent=hasPriorLoss?dollars.format(Math.max(0,-lifetime))+" USD":"—";
   const recovery=data.priorLossCents>0?Math.min(100,Math.max(0,net*10000/data.priorLossCents)):null;
