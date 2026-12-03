@@ -169,6 +169,8 @@ function renderPortfolio(data){
   $("prior-loss").textContent=hasPriorLoss?dollars.format(data.priorLossCents/100)+" USD":"ยังไม่ได้ระบุ";
   colored($("lifetime-net"),hasPriorLoss?lifetime:0,hasPriorLoss?num(lifetime)+" USD":"—");
   $("loss-remaining").textContent=hasPriorLoss?dollars.format(Math.max(0,-lifetime))+" USD":"—";
+  const recovery=data.priorLossCents>0?Math.min(100,Math.max(0,net*10000/data.priorLossCents)):null;
+  $("loss-recovery-percent").textContent=recovery===null?"—":dollars.format(recovery)+"%";
   const percent=startCapital>0?net/startCapital*100:null;
   colored($("balance-return"),percent??0,percent===null?"—":num(percent)+"%");
   $("balance-return").title=startCapital===0?"คำนวณเปอร์เซ็นต์เมื่อทุนเริ่มต้นมากกว่า 0":"ผลตอบแทนเทียบทุนเริ่มต้น";

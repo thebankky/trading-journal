@@ -58,9 +58,19 @@ function render() {
   }
   $("ptsHint").textContent=mix?"เลือกสินทรัพย์เพื่อดูจำนวนจุด":"จุดบวกรวมกับจุดลบ";
   $("scope").textContent=days.length?days.reduce((count,d)=>count+d.count,0)+" รายการปิดในรอบเดือน · "+days.at(-1).key+" ถึง "+days[0].key:"นำเข้า Closed orders ของบัญชีเดียวเพื่อดูผลการเทรด";
-  $("days").textContent="ย้อนหลัง 1 เดือน · เฉลี่ยจาก "+days.length+" วันที่มีรายการปิด"+(mix?" · เลือกสินทรัพย์เพื่อดูจุดรายวัน":"");
+  $("days").textContent="ย้อนหลัง 1 เดือน · เฉลี่ยจาก "+days.length+" วันที่มีรายการปิด"+(mix?" · จำนวนจุดแยกตามสินทรัพย์":"");
   const daily=$("daily");daily.replaceChildren();
   const byDay=new Map(days.map(d=>[d.key,d]));
+  const pointsByDate=new Map();
+  if(mix){
+    for(const symbol of symbols){
+      const series=historyDays(state,trades.filter(t=>t.symbol===symbol),symbol);
+      for(const row of series){
+        if(!pointsByDate.has(row.key))pointsByDate.set(row.key,[]);
+        pointsByDate.get(row.key).push({symbol,row});
+      }
+    }
+  }
   const pageCount=Math.ceil(dates.length/daysPerPage);
   dailyPage=Math.max(0,Math.min(dailyPage,pageCount-1));
   $("daily-prev").disabled=dailyPage===0;
@@ -73,7 +83,13 @@ function render() {
     if(key===day)tr.className="selected";
     if(detailDates.includes(key))cell(tr).append(button);else cell(tr,dayLabel(key));
     cell(tr,d.count);
-    for(const v of [d.win,d.loss,d.pts])colored(cell(tr),mix?0:v,mix?"—":num(v));
+    const breakdown=pointsByDate.get(key);
+    for(const field of ["win","loss","pts"]){
+      const td=cell(tr);
+      if(breakdown){
+        for(const {symbol,row} of breakdown)td.append(colored(tag("div"),row[field],symbol+" "+num(row[field])));
+      }else colored(td,d[field],num(d[field]));
+    }
     colored(cell(tr),d.usd,num(d.usd));
   }
   const dayTrades=trades.filter(t=>thaiDay(t.end)===day);
