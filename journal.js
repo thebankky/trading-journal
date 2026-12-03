@@ -100,7 +100,7 @@ function render() {
     ticket.type="button";ticket.className="ticket";ticket.onclick=()=>{selected=tradeKey(t);render()};
     if(t===active)tr.className="selected";
     cell(tr).append(ticket);cell(tr,t.symbol);cell(tr,t.side);
-    for(const [time,price] of [[t.start,t.entry],[t.end,t.exit]])cell(tr,price).append(tag("small",stamp(time)));
+    for(const [time,price] of [[t.start,t.entry],[t.end,t.exit]])cell(tr,price.toFixed(3)).append(tag("small",stamp(time)));
     const p=points(t,state.sizes[t.symbol]);colored(cell(tr),p,num(p));colored(cell(tr),t.usd,num(t.usd));
   }
   if(!dayTrades.length){
@@ -111,7 +111,7 @@ function render() {
     const t=active, p=points(t,state.sizes[t.symbol]);
     const result=tag("b",t.symbol+" · "+t.side+" #"+t.id);
     const flow=tag("div");flow.className="route";
-    const item=(name,price)=>{const el=tag("span",name);el.append(tag("b",price));return el};
+    const item=(name,price)=>{const el=tag("span",name);el.append(tag("b",price.toFixed(3)));return el};
     flow.append(item("เข้า",t.entry),tag("i"),item("ออก",t.exit));
     $("detail").replaceChildren(result,flow,tag("small",num(p)+" จุด · "+num(t.usd)+" USD · 1 จุด = "+state.sizes[t.symbol]));
   }
