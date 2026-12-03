@@ -51,12 +51,16 @@ function render() {
   $("trade-day").replaceChildren(...detailDates.map(key=>new Option(dayLabel(key),key)));
   $("trade-day").value=day;
   const metrics=[["usd","usd"],["pts","pts"],["wins","win"],["losses","loss"],["wonUSD","wonUSD"]];
+  const pointMetrics=[["pts","pts"],["wins","win"],["losses","loss"]];
   for(const [id,key] of metrics){
+    if(mix&&pointMetrics.some(([pointId])=>pointId===id)){
+      colored($(id),0,"");
+      continue;
+    }
     const val=days.reduce((n,d)=>n+d[key],0)/(days.length||1);
-    const show=days.length&&!(mix&&["pts","wins","losses"].includes(id));
-    colored($(id),show?val:0,show?num(val):"—");
+    colored($(id),val,days.length?num(val):"—");
   }
-  $("ptsHint").textContent=mix?"เลือกสินทรัพย์เพื่อดูจำนวนจุด":"จุดบวกรวมกับจุดลบ";
+  $("ptsHint").textContent=mix?"เฉลี่ยตามวันที่ปิดไม้ของแต่ละสินทรัพย์":"จุดบวกรวมกับจุดลบ";
   $("scope").textContent=days.length?days.reduce((count,d)=>count+d.count,0)+" รายการปิดในรอบเดือน · "+days.at(-1).key+" ถึง "+days[0].key:"นำเข้า Closed orders ของบัญชีเดียวเพื่อดูผลการเทรด";
   $("days").textContent="ย้อนหลัง 1 เดือน · เฉลี่ยจาก "+days.length+" วันที่มีรายการปิด"+(mix?" · จำนวนจุดแยกตามสินทรัพย์":"");
   const daily=$("daily");daily.replaceChildren();
@@ -65,6 +69,12 @@ function render() {
   if(mix){
     for(const symbol of symbols){
       const series=historyDays(state,trades.filter(t=>t.symbol===symbol),symbol);
+      for(const [id,key] of pointMetrics){
+        const average=series.reduce((sum,d)=>sum+d[key],0)/series.length;
+        const line=tag("span");line.className="symbol-average";
+        line.append(tag("small",symbol),colored(tag("span"),average,num(average)));
+        $(id).append(line);
+      }
       for(const row of series){
         if(!pointsByDate.has(row.key))pointsByDate.set(row.key,[]);
         pointsByDate.get(row.key).push({symbol,row});

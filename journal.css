@@ -59,3 +59,5 @@
 .lifetime-section h2{font-size:1.1rem}.lifetime-section .growth-stats{gap:16px 40px}
 #loss-editor{margin:12px 0 0}#loss-editor summary{display:list-item;width:fit-content;padding:7px 14px;border:1px solid #9ab582;border-radius:7px;color:#e5f6ce;background:#334d36;font-weight:600}
 #loss-form{margin:12px 0 7px}#loss-form>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}#loss-form input{max-width:100%}
+.symbol-average{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;font:500 1.08rem/1.6 Consolas,monospace;letter-spacing:normal}
+.symbol-average small{font-size:.83rem}
