@@ -74,6 +74,10 @@ function render() {
     cell(tr,d.count);
     for(const value of [d.win,d.loss,d.pts])colored(cell(tr),value,num(value));
     colored(cell(tr),d.usd,num(d.usd));
+    const opening=openingBalanceOn(fullSeries,key);
+    const pct=opening>0?100*d.usd/opening:null;
+    const returnCell=colored(cell(tr),pct??0,pct===null?"—":num(pct)+"%");
+    returnCell.title=pct===null?"ต้องมียอดพอร์ตต้นวันมากกว่า 0 USD":"ยอดพอร์ตต้นวัน "+dollars.format(opening)+" USD";
   }
   const dayTrades=trades.filter(t=>thaiDay(t.end)===day);
   const active=dayTrades.find(t=>tradeKey(t)===selected)??dayTrades[0];

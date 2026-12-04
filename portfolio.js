@@ -4,6 +4,15 @@ const dollars=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFrac
 const dailyLabel=new Intl.DateTimeFormat("th-TH",{month:"short",day:"numeric",timeZone:"UTC"});
 let startCapital=null, portfolioTrades=null, balanceSeries=[], inspectedIndex=0;
 let fullSeries=[];
+function openingBalanceOn(series,date){
+  if(!series.length)return null;
+  let low=1,high=series.length;
+  while(low<high){
+    const mid=Math.floor((low+high)/2);
+    if(series[mid].date<date)low=mid+1;else high=mid;
+  }
+  return series[low-1].balance;
+}
 function yearSeries(series,year){
   if(!year)return series;
   const first=series.findIndex(p=>p.date?.startsWith(year+"-"));
@@ -133,7 +142,7 @@ function initPortfolio(){
     catch{$("capital-status").textContent="บันทึกทุนไม่ได้ กรุณาตรวจพื้นที่จัดเก็บของเบราว์เซอร์";return}
     startCapital=value;portfolioTrades=null;
     $("capital-editor").open=false;$("capital-status").textContent="บันทึกทุนเริ่มต้นแล้ว";
-    renderPortfolio(state);
+    render();
   };
   $("balance-date").onchange=()=>{inspectedIndex=Number($("balance-date").value);drawBalance()};
   $("balance-year").onchange=updateChartPeriod;
@@ -141,7 +150,7 @@ function initPortfolio(){
   window.addEventListener("storage",event=>{
     if(event.key!==capitalKey)return;
     startCapital=readCapital();$("capital").value=startCapital??"";
-    portfolioTrades=null;renderPortfolio(state);
+    portfolioTrades=null;render();
   });
 }
 function renderPortfolio(data){
