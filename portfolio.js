@@ -42,7 +42,8 @@ function portfolioHistory(data,capital){
   const series=[{date:null,total:capital,balance:capital}];
   const dates=new Set([...byDate.keys(),...withdrawalsByDay.keys()]);
   for(const date of [...dates].sort()){
-    net+=byDate.get(date)??0;
+    const dailyNet=byDate.get(date)??0;
+    net+=dailyNet;
     for(const item of withdrawalsByDay.get(date)??[]){
       const principal=targetCents===null?null:Math.min(item.cents,targetCents-recoveredCents);
       recoveredCents+=principal??0;
@@ -50,7 +51,7 @@ function portfolioHistory(data,capital){
       ledger.push({...item,principal,profit:principal===null?null:item.cents-principal});
     }
     const total=capital===null?null:capital+net;
-    series.push({date,total,balance:total===null?null:total-withdrawnCents/100});
+    series.push({date,dailyNet,total,balance:total===null?null:total-withdrawnCents/100});
   }
   return {net,series,ledger,withdrawnCents,recoveredCents,profitCents:targetCents===null?null:withdrawnCents-recoveredCents};
 }
@@ -212,7 +213,7 @@ function chartNode(type,attrs,text){
 function drawBalance(){
   const svg=$("balance-svg");
   svg.replaceChildren();svg.onpointermove=null;
-  if(balanceSeries.length<=1)return;
+  if(balanceSeries.length<=1){showChartDay(0);return}
   const width=Math.max(260,$("balance-plot").clientWidth),height=200;
   svg.setAttribute("viewBox","0 0 "+width+" "+height);
   const values=balanceSeries.map(p=>p.total);
@@ -252,6 +253,7 @@ function drawBalance(){
   svg.append(cursor,dot);
   function inspect(i){
     inspectedIndex=i;$("balance-date").value=String(i);
+    showChartDay(i);
     cursor.setAttribute("x1",x(i));cursor.setAttribute("x2",x(i));
     dot.setAttribute("cx",x(i));dot.setAttribute("cy",y(values[i]));
     $("balance-point").textContent=hasCash?"รวม "+dollars.format(values[i])+" · ในพอร์ต "+dollars.format(balanceSeries[i].balance)+" USD":dollars.format(values[i])+" USD";
@@ -262,4 +264,13 @@ function drawBalance(){
     const px=(event.clientX-box.left)*width/box.width;
     inspect(Math.max(0,Math.min(last,Math.round((px-left)/(right-left)*last))));
   };
+}
+function showChartDay(i){
+  const point=balanceSeries[i];
+  const net=point?.date?point.dailyNet:null;
+  const opening=balanceSeries[i-1]?.balance;
+  const pct=net!==null&&opening>0?100*net/opening:null;
+  $("chart-day").textContent=point?.date??"";
+  colored($("chart-day-net"),net??0,net===null?"—":num(net)+" USD");
+  colored($("chart-day-return"),pct??0,pct===null?"—":num(pct)+"%");
 }
