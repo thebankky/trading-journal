@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>บันทึกผลเทรด | Trading Journal</title>
-<link rel="stylesheet" href="journal.css">
+<link rel="stylesheet" href="journal.css?v=portfolio-results">
 
 <header><b lang="en">▥ &nbsp; Trading Journal</b><span>ประวัติการเทรดส่วนตัว</span></header>
 <main>
@@ -21,6 +21,10 @@
   <div class="balance-summary">
     <h2 id="portfolio-title">คงเหลือในพอร์ตหลังถอน</h2>
     <div class="balance-number"><span id="balance-now">—</span> <small>USD</small></div>
+    <dl class="portfolio-results">
+      <div><dt>กำไรขาดทุนสะสมทุกปี</dt><dd id="balance-net">—</dd></div>
+      <div><dt>ผลตอบแทนเทียบทุนเริ่มต้น</dt><dd id="balance-return">—</dd></div>
+    </dl>
     <dl><div><dt>ทุนเริ่มต้น</dt><dd id="balance-base">—</dd></div><div><dt>มูลค่ารวมพอร์ตและเงินสดที่ถอน</dt><dd id="balance-total">—</dd></div></dl>
 <details id="capital-editor"><summary>ตั้งค่าเงินทุนเริ่มต้น</summary>
       <form id="capital-form"><label for="capital">ยอดก่อนรายการแรกที่นำเข้า (USD)</label><div><input id="capital" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00"><button>บันทึก</button></div></form>
@@ -30,8 +34,6 @@
     <dl class="growth-stats">
       <div><dt>กำไรสุทธิรายวัน <time id="chart-day"></time></dt><dd id="chart-day-net">—</dd></div>
       <div><dt>เทียบยอดพอร์ตสิ้นวันก่อน</dt><dd id="chart-day-return">—</dd></div>
-      <div><dt>กำไรขาดทุนสะสมทุกปี</dt><dd id="balance-net">—</dd></div>
-      <div><dt>ผลตอบแทนเทียบทุนเริ่มต้น</dt><dd id="balance-return">—</dd></div>
     </dl>
     <div class="cash-legend"><span>มูลค่ารวม</span><span id="cash-line-key" hidden>คงเหลือในพอร์ต</span></div>
     <div id="balance-plot"><svg id="balance-svg" role="img" aria-label="กราฟมูลค่าพอร์ตสะสม หน่วย USD"></svg><p id="balance-empty">ระบุทุนเริ่มต้นเพื่อดูเส้นทางของพอร์ต</p></div>

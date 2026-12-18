@@ -19,6 +19,10 @@
 .balance-summary dl>div{display:flex;justify-content:space-between;gap:10px;margin:5px 0}
 .balance-summary dt,.balance-summary label,.balance-heading span,.balance-inspect label{color:#b5c7b8;font-size:.875rem}
 .balance-summary dd{margin:0;font-variant-numeric:tabular-nums}
+.balance-summary .portfolio-results{margin:14px 0 0;padding-top:12px}
+.balance-summary .portfolio-results>div{align-items:baseline;flex-wrap:wrap;row-gap:2px}
+.portfolio-results dd{margin-left:auto;font:500 1.2rem/1.35 Consolas,monospace;overflow-wrap:anywhere}
+.portfolio-results+dl{margin-top:14px}
 #capital-editor{margin:12px 0 0}#capital-editor summary{color:#d4eead;font-size:.9rem}
 #capital-form{margin-top:10px}#capital-form>div{display:flex;gap:6px;margin-top:4px}
 #capital{width:100%;min-width:0}#capital-form button{padding:6px 14px}
