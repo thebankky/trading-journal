@@ -223,7 +223,7 @@ function drawBalance(){
   const left=8,right=width-Math.max(56,dollars.format(high).length*7.5+12),top=10,bottom=height-30;
   const x=i=>left+(right-left)*i/(values.length-1);
   const y=v=>bottom-(v-low)/(high-low)*(bottom-top);
-  const color="#baf28e";
+  const color="#baf28e",cashColor="#f4c279";
   for(let i=0;i<3;i++){
     const value=low+(high-low)*i/2,py=y(value);
     svg.append(chartNode("line",{x1:left,x2:right,y1:py,y2:py,class:"balance-grid"}),
@@ -240,7 +240,7 @@ function drawBalance(){
   const hasCash=!$("cash-line-key").hidden;
   if(hasCash){
     const remaining=balanceSeries.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p.balance).toFixed(2)).join(" ");
-    svg.append(chartNode("path",{d:remaining,fill:"none",stroke:"#f4c279","stroke-width":2,"stroke-dasharray":"5 4"}));
+    svg.append(chartNode("path",{d:remaining,fill:"none",stroke:cashColor,"stroke-width":2,"stroke-dasharray":"5 4"}));
   }
   const last=values.length-1, ticks=[0,last];
   if(width>410 && last>=4)ticks.splice(1,0,Math.floor(last/2));
@@ -249,13 +249,39 @@ function drawBalance(){
     svg.append(chartNode("text",{x:x(i),y:height-6,"text-anchor":i===0?"start":i===last?"end":"middle",class:"plot-label"},date?dailyLabel.format(new Date(date)):($("balance-year").value?"ยอดต้นปี":"ทุนเริ่มต้น")));
   }
   const cursor=chartNode("line",{y1:top,y2:bottom,class:"balance-cursor"});
-  const dot=chartNode("circle",{r:4.5,fill:color,stroke:"#122621","stroke-width":2});
-  svg.append(cursor,dot);
+  svg.append(cursor);
+  const radius=Math.min(4,Math.max(0.8,(right-left)/last/3));
+  function marker(cx,cy,r,fill){
+    return chartNode("circle",{cx,cy,r,fill,stroke:"#122621","stroke-width":Math.min(1.5,r/2)});
+  }
+  function drawMarkers(group,i,r){
+    const {total,balance}=balanceSeries[i];
+    const cx=x(i),cy=y(total);
+    group.replaceChildren(marker(cx,cy,r,color));
+    if(!hasCash)return;
+    // Keep both colors visible when the portfolio values coincide.
+    if(Math.abs(cy-y(balance))<r){
+      group.append(chartNode("circle",{cx,cy:y(balance),r:r+1,fill:"none",stroke:cashColor,"stroke-width":Math.min(2,r/2)}));
+    }else{
+      group.append(marker(cx,y(balance),r,cashColor));
+    }
+  }
+  const markers=balanceSeries.map((_,i)=>{
+    const group=chartNode("g",{});
+    drawMarkers(group,i,radius);
+    svg.append(group);
+    return group;
+  });
+  let activeIndex=-1;
   function inspect(i){
+    if(activeIndex===i)return;
+    if(activeIndex>=0)drawMarkers(markers[activeIndex],activeIndex,radius);
+    activeIndex=i;
+    drawMarkers(markers[i],i,5.5);
+    svg.append(markers[i]);
     inspectedIndex=i;$("balance-date").value=String(i);
     showChartDay(i);
     cursor.setAttribute("x1",x(i));cursor.setAttribute("x2",x(i));
-    dot.setAttribute("cx",x(i));dot.setAttribute("cy",y(values[i]));
     $("balance-point").textContent=hasCash?"รวม "+dollars.format(values[i])+" · ในพอร์ต "+dollars.format(balanceSeries[i].balance)+" USD":dollars.format(values[i])+" USD";
   }
   inspect(inspectedIndex);
