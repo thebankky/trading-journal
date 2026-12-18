@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>บันทึกผลเทรด | Trading Journal</title>
-<link rel="stylesheet" href="journal.css?v=portfolio-results">
+<link rel="stylesheet" href="journal.css?v=performance">
 
 <header><b lang="en">▥ &nbsp; Trading Journal</b><span>ประวัติการเทรดส่วนตัว</span></header>
 <main>
@@ -35,10 +35,22 @@
       <div><dt>กำไรสุทธิรายวัน <time id="chart-day"></time></dt><dd id="chart-day-net">—</dd></div>
       <div><dt>เทียบยอดพอร์ตสิ้นวันก่อน</dt><dd id="chart-day-return">—</dd></div>
     </dl>
-    <div class="cash-legend"><span>มูลค่ารวม</span><span id="cash-line-key" hidden>คงเหลือในพอร์ต</span></div>
-    <div id="balance-plot"><svg id="balance-svg" role="img" aria-label="กราฟมูลค่าพอร์ตสะสม หน่วย USD"></svg><p id="balance-empty">ระบุทุนเริ่มต้นเพื่อดูเส้นทางของพอร์ต</p></div>
-    <div class="balance-inspect" id="balance-inspect" hidden><label>ดูยอด ณ <select id="balance-date"></select></label><output id="balance-point"></output></div>
+    <div class="cash-legend"><span>มูลค่ารวม</span><span id="cash-line-key" hidden>คงเหลือในพอร์ต</span><span id="withdrawal-key" hidden>ถอนสะสม</span></div>
+    <div id="balance-plot"><svg id="balance-svg" role="img" aria-label="มูลค่ารวม เงินคงเหลือ ยอดถอน และกำไรขาดทุนรายวัน หน่วย USD"></svg><p id="balance-empty">ระบุทุนเริ่มต้นเพื่อดูเส้นทางของพอร์ต</p></div>
+    <div class="balance-inspect" id="balance-inspect" hidden><label>ดูยอด ณ <select id="balance-date"></select></label><output id="balance-point"></output><output id="withdrawal-point" hidden></output></div>
   </div>
+  <section class="performance" aria-labelledby="performance-title">
+    <h2 id="performance-title">สถิติการเทรด <span id="performance-period"></span></h2>
+    <dl>
+      <div><dt>อัตราชนะ</dt><dd id="win-rate">—</dd><small id="win-count"></small></div>
+      <div><dt>Profit Factor</dt><dd id="profit-factor">—</dd><small>กำไรรวม ÷ ขาดทุนรวม</small></div>
+      <div><dt>Max Drawdown</dt><dd id="drawdown">—</dd><small>จากจุดสูงสุดของมูลค่ารวมสิ้นวัน</small></div>
+      <div><dt>วันที่ดีที่สุด</dt><dd id="best-day">—</dd><small id="best-date"></small></div>
+      <div><dt>วันที่แย่ที่สุด</dt><dd id="worst-day">—</dd><small id="worst-date"></small></div>
+      <div><dt>กำไรต่อเนื่องสูงสุด</dt><dd id="win-streak">—</dd><small>นับเฉพาะวันที่ปิดไม้</small></div>
+    </dl>
+    <p id="coverage-note" hidden></p>
+  </section>
   <div class="cash-section">
     <div class="cash-totals"><div><h2>เงินสดที่ถอนสะสม</h2><b id="cash-total">0.00 USD</b></div><div><h3>คืนทุนแล้ว / ทุนเริ่มต้น</h3><b id="cash-principal">—</b><small id="cash-recovery"></small></div><div><h3>กำไรที่ถอนเก็บแล้ว</h3><b id="cash-profit">—</b></div></div>
     <details id="withdrawals"><summary>บันทึกยอดถอน / ดูประวัติ</summary>
@@ -76,4 +88,4 @@
 <div class="scroll"><table><thead><tr><th>เลขรายการ</th><th>สินทรัพย์</th><th>ฝั่ง</th><th>เวลาเข้า / ราคาเข้า</th><th>เวลาออก / ราคาออก</th><th>จุดสุทธิ</th><th>สุทธิ (USD)</th></tr></thead><tbody id="trades"></tbody></table></div>
 <button id="more" class="secondary" hidden>แสดงเพิ่ม</button></section>
 <footer>เก็บรายละเอียดไม้ 7 วัน และผลรายวันย้อนหลัง 1 เดือน · ประวัติมูลค่าพอร์ตเก็บต่อเนื่องในเบราว์เซอร์นี้ ควรเก็บ CSV ต้นฉบับไว้สำหรับกู้คืนข้อมูล</footer>
-</main><script src="ledger.js?v=daily-lots"></script><script src="history.js?v=daily-lots"></script><script src="portfolio.js?v=chart-markers"></script><script src="journal.js?v=daily-lots"></script></html>
+</main><script src="ledger.js?v=daily-lots"></script><script src="history.js?v=performance"></script><script src="portfolio.js?v=performance"></script><script src="journal.js?v=daily-lots"></script></html>

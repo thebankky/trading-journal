@@ -26,10 +26,17 @@ function readCapital(){
   return raw!==null && raw.trim()!=="" && Number.isFinite(value) && value>=0 ? value : null;
 }
 function portfolioHistory(data,capital){
-  const byDate=new Map(Object.entries(data.archive).map(([date,bucket])=>[date,bucket.usd]));
+  const byDate=new Map(Object.entries(data.archive).map(([date,bucket])=>[date,{
+    usd:bucket.usd, count:bucket.count, wins:bucket.wins, gains:bucket.gains
+  }]));
   for(const t of data.trades){
     const date=thaiDay(t.end);
-    byDate.set(date,(byDate.get(date)??0)+t.usd);
+    const day=byDate.get(date)??{usd:0,count:0,wins:0,gains:0};
+    day.usd+=t.usd;
+    day.count++;
+    if(t.usd>0)day.wins++;
+    day.gains+=Math.max(0,t.usd);
+    byDate.set(date,day);
   }
   const withdrawalsByDay=new Map();
   for(const item of data.withdrawals??[]){
@@ -42,7 +49,9 @@ function portfolioHistory(data,capital){
   const series=[{date:null,total:capital,balance:capital}];
   const dates=new Set([...byDate.keys(),...withdrawalsByDay.keys()]);
   for(const date of [...dates].sort()){
-    const dailyNet=byDate.get(date)??0;
+    const trades=byDate.get(date);
+    const dailyNet=trades?.usd??0;
+    const beforeWithdrawal=withdrawnCents;
     net+=dailyNet;
     for(const item of withdrawalsByDay.get(date)??[]){
       const principal=targetCents===null?null:Math.min(item.cents,targetCents-recoveredCents);
@@ -51,7 +60,8 @@ function portfolioHistory(data,capital){
       ledger.push({...item,principal,profit:principal===null?null:item.cents-principal});
     }
     const total=capital===null?null:capital+net;
-    series.push({date,dailyNet,total,balance:total===null?null:total-withdrawnCents/100});
+    series.push({date,dailyNet,trades,total,withdrawal:(withdrawnCents-beforeWithdrawal)/100,
+      balance:total===null?null:total-withdrawnCents/100});
   }
   return {net,series,ledger,withdrawnCents,recoveredCents,profitCents:targetCents===null?null:withdrawnCents-recoveredCents};
 }
@@ -158,7 +168,7 @@ function renderPortfolio(data){
   if(portfolioTrades===data)return;
   portfolioTrades=data;
   const {net,series,ledger,withdrawnCents,recoveredCents,profitCents}=portfolioHistory(data,startCapital);
-  fullSeries=startCapital===null?[]:series;
+  fullSeries=series;
   const picker=$("balance-year"),prior=picker.value;
   const years=[...new Set(fullSeries.slice(1).map(p=>p.date.slice(0,4)))].reverse();
   picker.replaceChildren(new Option("ทุกปี",""),...years.map(y=>new Option(y,y)));
@@ -171,7 +181,6 @@ function renderPortfolio(data){
   $("cash-principal").textContent=startCapital===null?"—":dollars.format(recoveredCents/100)+" / "+dollars.format(startCapital)+" USD";
   const outstanding=startCapital===null?null:Math.round(startCapital*100)-recoveredCents;
   $("cash-recovery").textContent=outstanding===null?"กรอกทุนเริ่มต้นเพื่อดูยอดคืนทุน":outstanding>0?"อีก "+dollars.format(outstanding/100)+" USD จะคืนทุนครบ":startCapital>0?"คืนทุนครบแล้ว":"ทุนเริ่มต้น 0 USD";
-  $("cash-line-key").hidden=!ledger.length;
   showWithdrawalLedger(ledger);
   colored($("balance-net"),net,num(net)+" USD");
   const hasPriorLoss=data.priorLossCents!=null;
@@ -194,9 +203,49 @@ function renderPortfolio(data){
   $("balance-return").title=startCapital===0?"คำนวณเปอร์เซ็นต์เมื่อทุนเริ่มต้นมากกว่า 0":"ผลตอบแทนเทียบทุนเริ่มต้น";
   updateChartPeriod();
 }
+function showPerformance(series,year){
+  let peak=series[0]?.total,drawdown=0,streak=0,longest=0;
+  let count=0,wins=0,gains=0,losses=0,missing=0;
+  let best=null,worst=null;
+  for(const point of series.slice(1)){
+    if(point.total!==null){
+      peak=Math.max(peak,point.total);
+      if(peak>0)drawdown=Math.max(drawdown,(peak-point.total)/peak);
+    }
+    const day=point.trades;
+    if(!day)continue;
+    if(!best||day.usd>best.dailyNet)best=point;
+    if(!worst||day.usd<worst.dailyNet)worst=point;
+    streak=day.usd>0?streak+1:0;
+    longest=Math.max(longest,streak);
+    if(day.count==null||day.wins==null||day.gains==null){missing++;continue}
+    count+=day.count;
+    wins+=day.wins;
+    gains+=day.gains;
+    losses+=day.gains-day.usd;
+  }
+  $("performance-period").textContent=year||"ทุกปี";
+  $("win-rate").textContent=count?dollars.format(100*wins/count)+"%":"—";
+  $("win-count").textContent=count?"ชนะ "+wins+" จาก "+count+" ไม้":"ยังไม่มีข้อมูลรายไม้";
+  $("profit-factor").textContent=losses>1e-8?dollars.format(gains/losses):gains>0?"ยังไม่ขาดทุน":"—";
+  const hasDrawdown=best&&peak>0;
+  colored($("drawdown"),-drawdown,hasDrawdown?dollars.format(drawdown*100)+"%":"—");
+  for(const [id,point] of [["best",best],["worst",worst]]){
+    colored($(id+"-day"),point?.dailyNet??0,point?num(point.dailyNet)+" USD":"—");
+    $(id+"-date").textContent=point?.date??"";
+  }
+  $("win-streak").textContent=best?longest+" วัน":"—";
+  $("coverage-note").hidden=!missing;
+  $("coverage-note").textContent=missing?"อัตราชนะและ Profit Factor ขาดข้อมูลรายไม้ "+missing+" วัน · นำเข้า CSV ครบทุกไม้ของวันนั้นเพื่อเติมข้อมูล":"";
+}
 function updateChartPeriod(){
   const year=$("balance-year").value;
   balanceSeries=yearSeries(fullSeries,year);
+  showPerformance(balanceSeries,year);
+  if(startCapital===null)balanceSeries=[];
+  const hasWithdrawals=balanceSeries.some(p=>p.balance!==p.total);
+  $("cash-line-key").hidden=!hasWithdrawals;
+  $("withdrawal-key").hidden=!hasWithdrawals;
   inspectedIndex=Math.max(0,balanceSeries.length-1);
   $("balance-date").replaceChildren(...balanceSeries.map((p,i)=>new Option(p.date??(year?"ยอดต้นปี":"ทุนเริ่มต้น"),i)).reverse());
   $("balance-inspect").hidden=balanceSeries.length<=1;
@@ -210,17 +259,59 @@ function chartNode(type,attrs,text){
   if(text!==undefined)el.textContent=text;
   return el;
 }
+function drawDailyBars(svg,x,right,series){
+  const zero=255;
+  const max=series.reduce((n,p)=>p.date?Math.max(n,Math.abs(p.dailyNet)):n,0);
+  const width=Math.min(18,(x(1)-x(0))*.68);
+  svg.append(chartNode("text",{x:x(0),y:210,class:"plot-label"},"กำไรขาดทุนรายวัน (USD)"),
+    chartNode("line",{x1:x(0),x2:right,y1:zero,y2:zero,stroke:"#536a59"}),
+    chartNode("text",{x:right+6,y:zero+4,class:"plot-label"},"0"));
+  if(!max)return;
+  svg.append(chartNode("text",{x:right+6,y:225,class:"plot-label"},dollars.format(max)),
+    chartNode("text",{x:right+6,y:293,class:"plot-label"},"−"+dollars.format(max)));
+  for(const [i,p] of series.entries()){
+    if(!i||!p.dailyNet)continue;
+    const height=Math.max(1,Math.abs(p.dailyNet)*34/max);
+    const bar=chartNode("rect",{x:x(i)-width/2,y:p.dailyNet>0?zero-height:zero,
+      width,height,rx:Math.min(2,width/3),fill:p.dailyNet>0?"#a8e783":"#ff937e"});
+    bar.append(chartNode("title",{},p.date+" · "+num(p.dailyNet)+" USD"));
+    svg.append(bar);
+  }
+}
+function drawWithdrawals(svg,x,right,series){
+  let labelEnd=-Infinity;
+  const events=series.map((p,i)=>({i,...p})).filter(p=>p.i&&p.withdrawal);
+  for(const [index,p] of events.entries()){
+    const label="$"+dollars.format(p.withdrawal);
+    const cx=x(p.i);
+    const arrow=chartNode("path",{d:"M"+cx+" 9v13m-4-4 4 4 4-4",fill:"none",
+      stroke:"#f4c279","stroke-width":1.8,"stroke-linecap":"round"});
+    arrow.append(chartNode("title",{},p.date+" · ถอน "+label));
+    svg.append(arrow);
+    const labelWidth=label.length*7.5;
+    const start=cx+labelWidth+7>right?cx-labelWidth-7:cx+7;
+    const next=events[index+1];
+    if(start>labelEnd+8&&start>=0&&(!next||start+labelWidth<x(next.i)-7)){
+      svg.append(chartNode("text",{x:start,y:19,fill:"#f4c279","font-size":12},label));
+      labelEnd=start+labelWidth;
+    }
+    labelEnd=Math.max(labelEnd,cx);
+  }
+}
 function drawBalance(){
   const svg=$("balance-svg");
-  svg.replaceChildren();svg.onpointermove=null;
+  svg.replaceChildren();svg.onpointermove=svg.onpointerdown=null;
   if(balanceSeries.length<=1){showChartDay(0);return}
-  const width=Math.max(260,$("balance-plot").clientWidth),height=200;
+  const width=Math.max(240,$("balance-plot").clientWidth),height=316;
   svg.setAttribute("viewBox","0 0 "+width+" "+height);
   const values=balanceSeries.map(p=>p.total);
   let low=Infinity,high=-Infinity;
   for(const p of balanceSeries){low=Math.min(low,p.balance,p.total);high=Math.max(high,p.total,p.balance)}
   const pad=Math.max((high-low)*0.13,0.01);low-=pad;high+=pad;
-  const left=8,right=width-Math.max(56,dollars.format(high).length*7.5+12),top=10,bottom=height-30;
+  const hasCash=!$("cash-line-key").hidden;
+  const axisChars=balanceSeries.reduce((size,p)=>p.date?Math.max(size,dollars.format(-Math.abs(p.dailyNet)).length):size,
+    Math.max(dollars.format(high).length,dollars.format(low).length));
+  const left=10,right=width-Math.max(60,axisChars*7.5+14),top=hasCash?34:12,bottom=184;
   const x=i=>left+(right-left)*i/(values.length-1);
   const y=v=>bottom-(v-low)/(high-low)*(bottom-top);
   const color="#baf28e",cashColor="#f4c279";
@@ -234,21 +325,24 @@ function drawBalance(){
     chartNode("stop",{offset:"100%","stop-color":color,"stop-opacity":".015"}));
   defs.append(gradient);svg.append(defs);
   const path=values.map((v,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join(" ");
-  svg.append(chartNode("path",{d:path+" L"+right+" "+bottom+" L"+left+" "+bottom+" Z",fill:"url(#balance-fill)"}),
+  const balances=balanceSeries.map((p,i)=>x(i).toFixed(2)+" "+y(p.balance).toFixed(2));
+  const remaining="M"+balances.join(" L");
+  svg.append(chartNode("path",{d:remaining+" L"+right+" "+bottom+" L"+left+" "+bottom+" Z",fill:"url(#balance-fill)"}),
     chartNode("line",{x1:left,x2:right,y1:y(values[0]),y2:y(values[0]),class:"capital-line"}),
     chartNode("path",{d:path,fill:"none",stroke:color,"stroke-width":2.8,"stroke-linejoin":"round"}));
-  const hasCash=!$("cash-line-key").hidden;
   if(hasCash){
-    const remaining=balanceSeries.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p.balance).toFixed(2)).join(" ");
+    svg.append(chartNode("path",{d:path+" L"+balances.reverse().join(" L")+" Z",fill:"#f4c279","fill-opacity":.2}));
     svg.append(chartNode("path",{d:remaining,fill:"none",stroke:cashColor,"stroke-width":2,"stroke-dasharray":"5 4"}));
+    drawWithdrawals(svg,x,right,balanceSeries);
   }
+  drawDailyBars(svg,x,right,balanceSeries);
   const last=values.length-1, ticks=[0,last];
   if(width>410 && last>=4)ticks.splice(1,0,Math.floor(last/2));
   for(const i of ticks){
     const date=balanceSeries[i].date;
     svg.append(chartNode("text",{x:x(i),y:height-6,"text-anchor":i===0?"start":i===last?"end":"middle",class:"plot-label"},date?dailyLabel.format(new Date(date)):($("balance-year").value?"ยอดต้นปี":"ทุนเริ่มต้น")));
   }
-  const cursor=chartNode("line",{y1:top,y2:bottom,class:"balance-cursor"});
+  const cursor=chartNode("line",{y1:top,y2:291,class:"balance-cursor"});
   svg.append(cursor);
   const radius=Math.min(4,Math.max(0.8,(right-left)/last/3));
   function marker(cx,cy,r,fill){
@@ -283,9 +377,12 @@ function drawBalance(){
     showChartDay(i);
     cursor.setAttribute("x1",x(i));cursor.setAttribute("x2",x(i));
     $("balance-point").textContent=hasCash?"รวม "+dollars.format(values[i])+" · ในพอร์ต "+dollars.format(balanceSeries[i].balance)+" USD":dollars.format(values[i])+" USD";
+    const withdrawal=i?balanceSeries[i].withdrawal:0;
+    $("withdrawal-point").hidden=!withdrawal;
+    $("withdrawal-point").textContent=withdrawal?"↓ ถอนในวันนั้น "+dollars.format(withdrawal)+" USD":"";
   }
   inspect(inspectedIndex);
-  svg.onpointermove=event=>{
+  svg.onpointerdown=svg.onpointermove=event=>{
     const box=svg.getBoundingClientRect();
     const px=(event.clientX-box.left)*width/box.width;
     inspect(Math.max(0,Math.min(last,Math.round((px-left)/(right-left)*last))));

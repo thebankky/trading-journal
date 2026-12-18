@@ -29,8 +29,8 @@
 #capital-status:not(:empty){margin-top:6px;font-size:.85rem}
 .balance-chart{min-width:0;padding:clamp(18px,2.5vw,34px);align-self:center}
 .balance-heading,.balance-inspect,.day-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#balance-plot{position:relative;margin-top:16px;min-height:200px;background:repeating-linear-gradient(0deg,transparent,transparent 47px,#78977c12 48px)}
-#balance-svg{display:block;width:100%;height:200px;touch-action:pan-y}
+#balance-plot{position:relative;margin-top:16px;min-height:316px}
+#balance-svg{display:block;width:100%;height:316px;touch-action:pan-y}
 #balance-empty{position:absolute;inset:0;display:grid;align-items:center;justify-content:center;color:#bfd2be;font-size:.95rem;padding:12px;text-align:center}
 #balance-empty[hidden],.balance-inspect[hidden]{display:none}
 .balance-grid{stroke:#536a5922}.capital-line{stroke:#c6cead80;stroke-dasharray:3 5}.balance-cursor{stroke:#8baf9955;stroke-dasharray:2 4}
@@ -51,7 +51,7 @@
 #withdrawal-form label{display:grid;gap:4px;font-size:.9rem;color:#c1d2c4}
 #withdrawal-form input{padding:8px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:#142024;font:inherit}
 #withdrawal-status:not(:empty){margin-top:6px}.cash-section td button+button{margin-left:10px}
-.cash-legend{display:flex;gap:14px;font-size:.85rem;color:var(--sub);margin-top:10px}
+.cash-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--sub);margin-top:10px}
 .cash-legend span::before{content:"";display:inline-block;vertical-align:middle;width:20px;border-top:2px solid #baf28e;margin-right:6px}
 #cash-line-key::before{border-top:2px dashed #f4c279}
 @media(max-width:560px){.cash-totals{grid-template-columns:1fr 1fr}.cash-totals>div:first-child{grid-column:1/-1}.balance-summary dl>div{flex-wrap:wrap}}
@@ -63,3 +63,16 @@
 .lifetime-section h2{font-size:1.1rem}.lifetime-section .growth-stats{gap:16px 40px}
 #loss-editor{margin:12px 0 0}#loss-editor summary{display:list-item;width:fit-content;padding:7px 14px;border:1px solid #9ab582;border-radius:7px;color:#e5f6ce;background:#334d36;font-weight:600}
 #loss-form{margin:12px 0 7px}#loss-form>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}#loss-form input{max-width:100%}
+
+#withdrawal-key::before{height:10px;background:#f4c27938;border:1px solid #f4c27970;border-radius:2px}
+#withdrawal-point{color:#f4c279}
+.performance{grid-column:1/-1;padding:20px clamp(18px,2.6vw,36px);border-top:1px solid #415749}
+.performance h2{font-size:1.05rem}
+#performance-period{font-weight:400;font-size:.88rem;color:var(--sub);margin-left:6px}
+.performance dl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin:14px 0 0}
+.performance dt,.performance small,#coverage-note{color:var(--sub);font-size:.85rem}
+.performance dd{margin:4px 0;font:500 clamp(1.2rem,1.65vw,1.55rem)/1.25 Consolas,monospace;overflow-wrap:anywhere}
+.performance small{display:block;font-size:.78rem}
+#coverage-note{margin:12px 0 0}
+@media(max-width:1150px){.performance dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.performance dl{grid-template-columns:repeat(2,minmax(0,1fr))}}

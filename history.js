@@ -27,11 +27,16 @@ function archiveDay(archive,date,rows,keepStats){
   const known=batch.reduce((n,[id])=>n+Number(signatures.has(id)),0);
   // A full-day re-export can also correct amounts after the original fills expire.
   const rebuild=known===signatures.size;
-  const bucket=rebuild?{usd:0,ids:""}:previous;
+  const bucket=rebuild?{usd:0,ids:"",wins:0,gains:0}:previous;
   const totals=new Map(keepStats&&!rebuild?bucket.totals:[]);
   for(const [id,t] of batch){
     if(!rebuild&&signatures.has(id))continue;
     signatures.add(id);bucket.usd+=t.usd;
+    // Older archives may only have net P&L until the full day is imported again.
+    if(bucket.wins!=null){
+      if(t.usd>0)bucket.wins++;
+      bucket.gains+=Math.max(0,t.usd);
+    }
     if(keepStats){
       const s=totals.get(t.symbol)??{count:0,lots:0,up:0,down:0,usd:0,wonUSD:0};
       const move=(t.exit-t.entry)*(t.side==="BUY"?1:-1);
@@ -41,6 +46,7 @@ function archiveDay(archive,date,rows,keepStats){
     }
   }
   if(keepStats)bucket.totals=[...totals];
+  if(bucket.wins!=null)bucket.count=signatures.size;
   bucket.ids=[...signatures].join("");archive[date]=bucket;
   return rows.length-known;
 }
