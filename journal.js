@@ -25,6 +25,7 @@ async function reloadJournal(){
   catch{$("status").textContent="โหลดหรือบันทึกประวัติไม่ได้ กรุณาตรวจพื้นที่จัดเก็บของเบราว์เซอร์"}
 }
 const num=(n,digits=2)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:digits,minimumFractionDigits:digits,signDisplay:"exceptZero"}).format(Number(n.toFixed(digits)));
+const lotFormat=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:8});
 const stamp=t=>new Date(t+7*3600000).toISOString().replace("T"," ").slice(0,19);
 function colored(el,n,text){el.textContent=text;el.classList.toggle("up",n>0);el.classList.toggle("down",n<0);return el}
 function cell(row,text){const td=tag("td",text);row.append(td);return td}
@@ -66,12 +67,14 @@ function render() {
   $("daily-next").disabled=dailyPage===pageCount-1;
   $("daily-page").textContent="หน้า "+(dailyPage+1)+" / "+pageCount;
   for(const key of dates.slice(dailyPage*daysPerPage,(dailyPage+1)*daysPerPage)){
-    const d=byDay.get(key)??{count:0,win:0,loss:0,pts:0,usd:0};
+    const d=byDay.get(key)??{count:0,lots:0,win:0,loss:0,pts:0,usd:0};
     const tr=daily.insertRow(),button=tag("button",dayLabel(key));
     button.className="ticket";button.onclick=()=>{chooseDay(key);$("executions").scrollIntoView({block:"start"})};
     if(key===day)tr.className="selected";
     if(detailDates.includes(key))cell(tr).append(button);else cell(tr,dayLabel(key));
     cell(tr,d.count);
+    const lotsCell=cell(tr,d.lots==null?"—":lotFormat.format(d.lots));
+    if(d.lots==null)lotsCell.title="ข้อมูลปริมาณที่ปิดไม่ครบสำหรับวันนี้";
     for(const value of [d.win,d.loss,d.pts])colored(cell(tr),value,num(value));
     colored(cell(tr),d.usd,num(d.usd));
     const opening=openingBalanceOn(fullSeries,key);

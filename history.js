@@ -33,8 +33,9 @@ function archiveDay(archive,date,rows,keepStats){
     if(!rebuild&&signatures.has(id))continue;
     signatures.add(id);bucket.usd+=t.usd;
     if(keepStats){
-      const s=totals.get(t.symbol)??{count:0,up:0,down:0,usd:0,wonUSD:0};
+      const s=totals.get(t.symbol)??{count:0,lots:0,up:0,down:0,usd:0,wonUSD:0};
       const move=(t.exit-t.entry)*(t.side==="BUY"?1:-1);
+      s.lots=addLots(s.lots,t.volume);
       s.count++;s.up+=Math.max(0,move);s.down+=Math.min(0,move);
       s.usd+=t.usd;s.wonUSD+=Math.max(0,t.usd);totals.set(t.symbol,s);
     }
@@ -73,9 +74,10 @@ function historyDays(data,trades,filter){
   const days=summarize(trades,data.sizes);
   for(const [key,bucket] of Object.entries(data.archive)){
     if(!bucket.totals)continue;
-    const day={key,count:0,win:0,loss:0,pts:0,usd:0,wonUSD:0};
+    const day={key,count:0,lots:0,win:0,loss:0,pts:0,usd:0,wonUSD:0};
     for(const [symbol,s] of bucket.totals){
       if(filter&&symbol!==filter)continue;
+      day.lots=addLots(day.lots,s.lots);
       day.count+=s.count;day.win+=s.up/data.sizes[symbol];day.loss+=s.down/data.sizes[symbol];
       day.usd+=s.usd;day.wonUSD+=s.wonUSD;
     }

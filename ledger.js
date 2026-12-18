@@ -93,11 +93,17 @@ function readTrades(csv,map,config) {
 const tradeKey=t=>JSON.stringify([t.id,t.symbol,t.side,t.start,t.end,t.exit,t.volume]);
 const thaiDay=t=>new Date(t+7*3600000).toISOString().slice(0,10);
 const points=(t,unit)=>Number((((t.exit-t.entry)*(t.side==="BUY"?1:-1))/unit).toFixed(7));
+// Missing volume in any fill or legacy summary makes the day's total unknown.
+function addLots(total, volume) {
+  return total == null || volume == null ? null : total + Math.abs(volume);
+}
+
 function summarize(trades,sizes) {
   const days=new Map();
   for(const t of trades){
-    const key=thaiDay(t.end),d=days.get(key)??{key,count:0,pts:0,win:0,loss:0,usd:0,wonUSD:0};
+    const key=thaiDay(t.end),d=days.get(key)??{key,count:0,lots:0,pts:0,win:0,loss:0,usd:0,wonUSD:0};
     const p=points(t,sizes[t.symbol]);
+    d.lots=addLots(d.lots,t.volume);
     d.count++; d.pts+=p; d.win+=Math.max(0,p); d.loss+=Math.min(0,p); d.usd+=t.usd; d.wonUSD+=Math.max(0,t.usd); days.set(key,d);
   }
   return [...days.values()].sort((a,b)=>b.key.localeCompare(a.key));
